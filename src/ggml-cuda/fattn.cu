@@ -488,8 +488,16 @@ static best_fattn_kernel ggml_cuda_get_best_fattn_kernel(const int device, const
 void ggml_cuda_flash_attn_ext(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
     ggml_cuda_set_device(ctx.device);
     switch (ggml_cuda_get_best_fattn_kernel(ggml_cuda_get_device(), dst)) {
-        case BEST_FATTN_KERNEL_NONE:
+        case BEST_FATTN_KERNEL_NONE: {
+            // Diagnostic for unsupported shapes (e.g. SAM's head_dim=32 memory attention).
+            const ggml_tensor * Q = dst->src[0];
+            const ggml_tensor * K = dst->src[1];
+            fprintf(stderr,
+                "ggml_cuda_flash_attn_ext: no kernel matched — "
+                "head_dim=%lld Q_rows=%lld K_type=%d\n",
+                (long long)Q->ne[0], (long long)Q->ne[1], (int)K->type);
             GGML_ABORT("fatal error");
+        }
         case BEST_FATTN_KERNEL_TILE:
             ggml_cuda_flash_attn_ext_tile(ctx, dst);
             break;
