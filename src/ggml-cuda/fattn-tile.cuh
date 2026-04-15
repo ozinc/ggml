@@ -20,6 +20,12 @@
     }                                                                                                 \
 
 static constexpr __host__ __device__ uint32_t ggml_cuda_fattn_tile_get_config_nvidia_fp16(const int DKQ, const int DV, const int ncols) {
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32,  2,  64, 2,  64,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32,  4, 128, 2,  64,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32,  8, 256, 2,  64,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32, 16, 256, 2,  64,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32, 32, 256, 2,  64,  32)
+
     GGML_CUDA_FATTN_TILE_CONFIG_CASE( 40,  40,  2,  64, 2,  64,  40)
     GGML_CUDA_FATTN_TILE_CONFIG_CASE( 40,  40,  4, 128, 2,  64,  40)
     GGML_CUDA_FATTN_TILE_CONFIG_CASE( 40,  40,  8, 256, 2,  64,  40)
@@ -76,6 +82,12 @@ static constexpr __host__ __device__ uint32_t ggml_cuda_fattn_tile_get_config_nv
 }
 
 static constexpr __host__ __device__ uint32_t ggml_cuda_fattn_tile_get_config_nvidia_fp32(const int DKQ, const int DV, const int ncols) {
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32,  2,  64, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32,  4, 128, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32,  8, 256, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32, 16, 256, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32, 32, 256, 2,  32,  32)
+
     GGML_CUDA_FATTN_TILE_CONFIG_CASE( 40,  40,  2,  64, 2,  32,  40)
     GGML_CUDA_FATTN_TILE_CONFIG_CASE( 40,  40,  4, 128, 2,  32,  40)
     GGML_CUDA_FATTN_TILE_CONFIG_CASE( 40,  40,  8, 256, 2,  32,  40)
@@ -132,6 +144,13 @@ static constexpr __host__ __device__ uint32_t ggml_cuda_fattn_tile_get_config_nv
 }
 
 static constexpr __host__ __device__ uint32_t ggml_cuda_fattn_tile_get_config_amd(const int DKQ, const int DV, const int ncols) {
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32,  2,  64, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32,  4, 128, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32,  8, 256, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32, 16, 256, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32, 32, 256, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32, 64, 256, 2,  32,  32)
+
     GGML_CUDA_FATTN_TILE_CONFIG_CASE( 40,  40,  2,  64, 2,  32,  40)
     GGML_CUDA_FATTN_TILE_CONFIG_CASE( 40,  40,  4, 128, 2,  32,  40)
     GGML_CUDA_FATTN_TILE_CONFIG_CASE( 40,  40,  8, 256, 2,  32,  40)
@@ -196,6 +215,13 @@ static constexpr __host__ __device__ uint32_t ggml_cuda_fattn_tile_get_config_am
 }
 
 static constexpr __host__ __device__ uint32_t ggml_cuda_fattn_tile_get_config_amd_rdna(const int DKQ, const int DV, const int ncols) {
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32,  2,  64, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32,  4, 128, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32,  8, 256, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32, 16, 256, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32, 32, 256, 2,  32,  32)
+    GGML_CUDA_FATTN_TILE_CONFIG_CASE( 32,  32, 64, 256, 2,  32,  32)
+
     GGML_CUDA_FATTN_TILE_CONFIG_CASE( 40,  40,  2,  64, 2,  32,  40)
     GGML_CUDA_FATTN_TILE_CONFIG_CASE( 40,  40,  4, 128, 2,  32,  40)
     GGML_CUDA_FATTN_TILE_CONFIG_CASE( 40,  40,  8, 256, 2,  32,  40)
@@ -801,7 +827,9 @@ static __global__ void flash_attn_tile(
     const half2 * K_h2 = (const half2 *) (K + nb13*sequence + nb12*(head0 / gqa_ratio));
     const half2 * V_h2 = (const half2 *) (V + nb23*sequence + nb22*(head0 / gqa_ratio)); // K and V have same shape
 
-    const half * maskh = mask ? (const half *) (mask + nb33*(sequence % ne33)) : nullptr;
+    // Mask base pointer: advance by sequence (nb33) and, if per-head, by head (nb32).
+    // When ne32==1 (broadcast mask) head0 % 1 == 0, so offset stays zero — backwards compatible.
+    const half * maskh = mask ? (const half *) (mask + nb33*(sequence % ne33) + nb32*(head0 % ne32)) : nullptr;
 
     const int stride_K2   = nb11 / sizeof(half2);
     const int stride_V2   = nb21 / sizeof(half2);
